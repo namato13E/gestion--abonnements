@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+
+{% block title %}Inscription - Camping des Couverts{% endblock %}
+
+{% block content %}
+<div class="form-page">
+    <div class="card form-card">
+        <h1>S'inscrire</h1>
+        <p class="form-subtitle">Rejoignez l'aventure du Camping des Couverts</p>
+
+        <form method="POST" class="styled-form">
+            <div class="form-group">
+                <label for="nom">Votre nom</label>
+                <input type="text" name="nom" id="nom" placeholder="Ex: Dupont" required>
+            </div>
+
+            <div class="form-group">
+                <label for="prenom">Votre prénom</label>
+                <input type="text" name="prenom" id="prenom" placeholder="Ex: Jean" required>
+            </div>
+
+            <div class="form-group">
+                <label for="email">Adresse email</label>
+                <input type="email" name="email" id="email" placeholder="name@example.com" required>
+            </div>
+
+            <div class="form-group">
+                <label for="motdepasse">Mot de passe</label>
+                <input type="password" name="motdepasse" id="motdepasse" placeholder="●●●●●●" required>
+            </div>
+
+            <div class="form-group">
+                <label for="motdepasse2">Confirmer le mot de passe</label>
+                <input type="password" name="motdepasse2" id="motdepasse2" placeholder="●●●●●●" required>
+            </div>
+
+            <div class="form-group">
+                <label for="age">Date de naissance</label>
+                <input type="date" name="age" id="age" required>
+            </div>
+
+            <div class="form-group">
+                <label for="tel">Numéro de téléphone</label>
+                <input type="tel" name="tel" id="tel" placeholder="06 00 00 00 00" required>
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="btn-submit">Créer mon compte</button>
+            </div>
+
+            <div class="form-footer-link">
+                <p>Déjà client ? Connectez-vous <a href="{{ url_for('login') }}">ici</a> !</p>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

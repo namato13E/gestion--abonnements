@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+
+{% block title %}Nos Animateurs - Camping des Couverts{% endblock %}
+
+{% block content %}
+<div class="animators-container">
+    <h1 class="section-title">Rencontrez notre équipe</h1>
+    <p class="section-subtitle">Les visages qui font vivre le camping au quotidien !</p>
+
+    <div class="animators-list">
+        {# Exemple avec des données statiques pour que tu puisses tester immédiatement #}
+        
+        <!-- Animateur 1 -->
+        <div class="animator-card">
+            <div class="animator-photo">
+                <!-- Remplace 'animateur1.jpg' par le nom de ton image -->
+                <img src="{{ url_for('static', filename='img/animateur1.jpg') }}" alt="Jean">
+            </div>
+            <div class="animator-details">
+                <h3>Jean Dupont</h3>
+                <span class="animator-role">Chef d'animation</span>
+                <p class="animator-bio">Passionné de randonnée et de jeux de plein air, Jean organise vos soirées sous les étoiles depuis 5 ans.</p>
+            </div>
+        </div>
+
+        <!-- Animateur 2 -->
+        <div class="animator-card">
+            <div class="animator-photo">
+                <img src="{{ url_for('static', filename='img/animateur2.jpg') }}" alt="Sophie">
+            </div>
+            <div class="animator-details">
+                <h3>Sophie Martin</h3>
+                <span class="animator-role">Animatrice Sportive</span>
+                <p class="animator-bio">Spécialiste de l'accrobranche et du volley-ball, Sophie apporte l'énergie nécessaire à vos journées !</p>
+            </div>
+        </div>
+
+        <!-- Tu peux ajouter autant d'animateurs que tu veux ici -->
+
+    </div>
+</div>
+{% endblock %}
