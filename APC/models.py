@@ -20,9 +20,14 @@ class Reservation(db.Model):
     emplacement_id = db.Column(db.Integer, db.ForeignKey('emplacement.id'), nullable=False)
    
 class Client(db.Model):
-    __tablename__ = 'client'
+    __tablename__ = 'Client'
     
     id = db.Column(db.Integer, primary_key=True)
     nom=db.Column(db.String(50), nullable=False)
+    prenom=db.Column(db.String(50), nullable=False)
     email=db.Column(db.String(50), nullable=False)
-    reservations = db.relationship('Reservation', backref='client', lazy=True)
+    age=db.Column(db.Date, nullable=False)
+    telephoneClient=db.Column(db.String(15), nullable=False)
+    mdpClient=db.Column(db.String(100), nullable=False)
+
+
