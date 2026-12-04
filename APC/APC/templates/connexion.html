@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+
+{% block title %}Création Utilisateur{% endblock %}
+
+{% block content %}
+<div class="form-page">
+    <div class="card form-card">
+        <h1>Connexion</h1>
+        <form method="POST" class="styled-form">
+            <div class="form-group">
+                <label for="lastname">Email</label>
+                <input type="email" name="lastname" id="lastname" value="" placeholder="exemple@gmail.com" required>
+            </div>
+
+            <div class="form-group">
+                <label for="lastname">Mot de passe</label>
+                <input type="password" name="lastname" id="lastname" value="test" placeholder="" required>
+            </div>
+
+            <div class="form-group">
+                <label for="role">Rôle</label>
+                <select name="role" id="role">
+                    <option value="client">Client</option>
+                    <option value="employe">Animateur</option>
+                </select>
+            </div>
+
+            <div class="form-actions">
+                <input type="submit" name="Valider" value="Valider l'inscription" class="btn-submit">
+            </div>
+        </form>
+        <br>
+        <p>Aucun compte? Inscrivez-vous <a href="{{ url_for('inscription') }}">ici</a> !</p>
+    </div>
+</div>
+{% endblock %}
