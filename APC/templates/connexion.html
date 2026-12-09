@@ -1,17 +1,28 @@
-{%extends "base.html"%}
-  <main class="login-card">
-    <h1>Connexion</h1>
-    <form action="/connexion" method="post">
-      <div class="form-group">
-        <label for="email">Adresse e-mail</label>
-        <input type="email" id="email" name="email" required autocomplete="email">
-      </div>
+{% extends "base.html" %}
 
-      <div class="form-group">
-        <label for="password">Mot de passe</label>
-        <input type="password" id="password" name="password" required autocomplete="current-password">
-      </div>
+{% block title %}Création Utilisateur{% endblock %}
 
-      <button type="submit" class="btn-submit">Se connecter</button>
-    </form>
-  </main>
+{% block content %}
+<div class="form-page">
+    <div class="card form-card">
+        <h1>Connexion</h1>
+        <form method="POST" class="styled-form">
+            <div class="form-group">
+                <label for="lastname">Email</label>
+                <input type="email" name="email" id="email" value="" placeholder="exemple@gmail.com" required>
+            </div>
+
+            <div class="form-group">
+                <label for="lastname">Mot de passe</label>
+                <input type="password" name="mdp" id="mdp" value="" placeholder="" required>
+            </div>
+
+            <div class="form-actions">
+                <input type="submit" name="Valider" value="Valider la connexion" class="btn-submit">
+            </div>
+        </form>
+        <br>
+        <p>Aucun compte? Inscrivez-vous <a href="{{ url_for('inscription') }}">ici</a> !</p>
+    </div>
+</div>
+{% endblock %}
