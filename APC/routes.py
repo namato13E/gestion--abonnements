@@ -1,14 +1,20 @@
-from APC import app
+from APC import app, session
 from APC.bdd import *
 from flask import request, render_template, redirect, url_for, session, abort, flash
 
+@app.route("/test")
+def debug():
+    return animateurs()
+
 @app.route("/")
 def index():
-    return render_template("index.html", user=session.get("user"))
+    print(get_animation())
+    return render_template("index.html", user=session.get("user"), animation_bdd=get_animation())
 
 @app.route("/animateur")
 def animateur():
-    return render_template("animateur.html", user=session.get("user"))
+    anim=animateurs()
+    return render_template("animateur.html", user=session.get("user"),anim=anim)
 
 
 @app.route("/connexion", methods=['GET', 'POST'])
@@ -33,7 +39,6 @@ def connexion():
 
 @app.route("/logout")
 def logout():
-    # Suppression complète des données de la session (Efface le cookie)
     session.clear()
     return redirect(url_for("index"))
 
@@ -43,7 +48,8 @@ def admin():
     if mon_user is None:
         abort(403)
     else: """
-    return render_template("admin.html", user=session.get("user"))
+    anim=animateurs()
+    return render_template("admin.html", user=session.get("user"), anim=anim)
 
 @app.route("/inscription")
 def inscription():

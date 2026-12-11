@@ -1,10 +1,21 @@
 {%extends "base.html"%}
-
-
-
 {% block content %}
-<label for="">Animateurs:</label>
-<div class="animateur">
+<div class="container-admin">
+<img src="{{ url_for('static', filename='plan.png') }}" alt="image du plan du camping" id="plan">
+<div class="animators-admin">
+        {# Exemple avec des données statiques pour que tu puisses tester immédiatement #}
+        
+        <!-- Animateur 1 -->
+        {% for a in anim %}
+        <div class="animator-photo">
+            <!-- Remplace 'animateur1.jpg' par le nom de ton image -->
+            <img src="{{ url_for('static', filename='img/') }}{{a.Img}}" alt="{{a.Prenom}}">
+            <button type="submit">Renvoyer</button>
+        </div>
+        {% endfor %}
+</div>
+<div class="calendar">
     
-</div>          
+</div>
+</div> 
 {% endblock %}

@@ -1,6 +1,47 @@
 {%extends "base.html"%}
 {% block content %}
-    {% if user %}
-        <p>Bonjour {{ user.firstname | title }} {{ user.lastname | upper }}</p>
-    {% endif %}        
+    <img src="{{ url_for('static', filename='plan.png') }}" alt="image du plan du camping" id="plan">
+
+    <hr><br>
+    <h3>
+        Bienvenue 
+        {% if user %}{{ user.firstname | title }} {{ user.lastname | upper }}{% endif %} 
+        au Camping des Couverts !
+    </h3>
+    <br>
+    <p>
+        Le Camping des Couverts vous accueille dans un cadre verdoyant et convivial, 
+        idéal pour profiter de vacances simples et reposantes. 
+        Que vous soyez de passage pour une nuit ou pour un séjour plus long, 
+        nous vous proposons des emplacements pour installer votre tente, 
+        caravane ou camping-car, ainsi que des hébergements locatifs. 
+        Profitez d'un séjour au calme, en toute simplicité, 
+        et prenez le temps de vous ressourcer et de partager de bons moments en famille ou entre amis. 
+        Au Camping des Couverts, l'essentiel est de se sentir bien !
+    </p>
+    
+    <br><hr><br>
+    <div class="timetable-container">
+        {% for date, group in animation_bdd|groupby('Date') %}
+            <div class="day-column">
+                <div class="day-header">
+                    {{ date }}
+                </div>
+                
+                <div class="events-list">
+                    {% for animation in group %}
+                        <div class="event-card">
+                            <span class="event-name">{{ animation.NomAnim }}</span>
+                            <span class="event-time">
+                                <span class="h">{{ animation.HeureDebutAnim }} →</span> 
+                                
+                                <span class="h">{{ animation.HeureFinAnim }}</span>
+                            </span>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+    
 {% endblock %}

@@ -41,5 +41,4 @@ def setup_database():
         animateur=base.classes.animateur
         Animation=base.classes.Animation
 
-
-from APC import routes, error_handler
+from APC import error_handler
