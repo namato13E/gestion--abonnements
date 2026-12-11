@@ -81,29 +81,29 @@ def inscription():
         print(motdepasse)
         if nom and prenom and email and motdepasse and motdepasse2 and age and tel:
             if motdepasse == motdepasse2:
-
-                mdphash = bcrypt.hashpw(motdepasse.encode("utf-8"), bcrypt.gensalt(rounds=12))
-                print(mdphash)
-                flash(mdphash, 'error')
-                mdp_hash = mdphash.decode("utf-8")
-                print(mdp_hash)
-                new_Client = Client(nom=nom, prenom=prenom, email=email, mdpClient= mdp_hash, age=age, telephoneClient=tel)
-                try:
-                    db.session.add(new_Client)
-                    db.session.commit() # Validation de la transaction
-                    print("test")
-                    flash("Module ajouté avec succès !", "success")
-                    return redirect(url_for("index"))
-                except Exception as e:
-                    db.session.rollback() # Annulation en cas d'erreur
-                    flash(f"Erreur lors de l'ajout : {e}", "danger")
-                    print(e)
+                stmt = select(Client).where(Client.email == email)
+                user = db.session.execute(stmt).scalar_one_or_none()
+                if (user is None):
+                    mdphash = bcrypt.hashpw(motdepasse.encode("utf-8"), bcrypt.gensalt(rounds=12))
+                    flash(mdphash, 'error')
+                    mdp_hash = mdphash.decode("utf-8")
+                    new_Client = Client(nom=nom, prenom=prenom, email=email, mdpClient= mdp_hash, age=age, telephoneClient=tel)
+                    try:
+                        db.session.add(new_Client)
+                        db.session.commit() # Validation de la transaction
+                        flash("Module ajouté avec succès !", "success")
+                        return redirect(url_for("index"))
+                    except Exception as e:
+                        db.session.rollback() # Annulation en cas d'erreur
+                        flash(f"Erreur lors de l'ajout : {e}", "danger")
+                        
                     
-                
-                session['user'] = {
-                                "firstname": prenom,
-                                "lastname": nom,
-                            }
+                    session['user'] = {
+                                    "firstname": prenom,
+                                    "lastname": nom,
+                                }
+                else:
+                     flash("Adresse email déjà renseignée.", 'error')
         else:
                     flash("Des champs ne sont pas saisis !", 'error')
     return render_template("inscription.html", user=session.get("user"))
