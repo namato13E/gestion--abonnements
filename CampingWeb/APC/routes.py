@@ -18,21 +18,25 @@ def animateur():
 @app.route("/connexion", methods=['GET', 'POST'])
 def connexion():
     if request.method == 'POST':
-        firstname = request.form.get('firstname')
-        lastname  = request.form.get('lastname')
-        role      = request.form.get('role')
-        
-        if firstname and lastname:
-            # Enregistrement des informations utilisateur dans la session
+        role="Client"
+        mail = request.form.get('email')
+        mdp  = request.form.get('mdp')
+        for anim in get_animateur():
+            if mail==anim.Mail:
+                role='animateur'
+                break
+
+        if connect(mail,mdp,role):
             session['user'] = {
-                "firstname": firstname,
-                "lastname": lastname,
+                "firstname": mail,
+                "lastname": mdp,
                 "role": role
             }
-            return redirect(url_for("admin"))
-        else:
-            flash("Des champs ne sont pas saisis !", 'error')
-            
+            if role=='animateur':
+                return redirect(url_for("admin"))
+            else:
+                return render_template("index.html", user=session.get("user"))
+
     return render_template("connexion.html", user=session.get("user"))
 
 @app.route("/logout")
@@ -42,12 +46,33 @@ def logout():
 
 @app.route("/admin")
 def admin():
-    """ mon_user = session.get("user")
-    if mon_user is None:
-        abort(403)
-    else: """
-    return render_template("admin.html", user=session.get("user"))
+    anim=get_animateur()
+    return render_template("admin.html", user=session.get("user"), anim=anim)
 
-@app.route("/inscription")
+@app.route("/inscription", methods=['GET', 'POST'])
 def inscription():
-    return render_template("inscription.html", user=session.get("user"))
+    mesg = ""
+    if request.method == 'POST':
+        nom = request.form.get('nom')
+        prenom = request.form.get('prenom')
+        email = request.form.get('email')
+        motdepasse = request.form.get('motdepasse')
+        motdepasse2 = request.form.get('motdepasse2')
+        age = request.form.get('age')
+        tel = request.form.get('tel')
+        if nom and prenom and email and motdepasse and age:
+            if motdepasse == motdepasse2:
+                mesg=inscript(nom,prenom,email,motdepasse,age,tel)
+                if(mesg==True):
+                    session['user'] = {
+                        "firstname": prenom,
+                        "lastname": nom,
+                        "role":"Client"
+                    }
+                    mesg=""
+            else:
+                mesg = "Les deux mots de passe ne sont identique."
+        else:
+            mesg = "Veuillez remplir tous les champs obligatoires."
+                
+    return render_template("inscription.html", user=session.get("user"),msg=mesg)

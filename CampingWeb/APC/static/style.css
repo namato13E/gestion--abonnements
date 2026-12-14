@@ -70,32 +70,6 @@ body {
     white-space: nowrap; /* Empêche les liens de se couper en deux */
 }
 
-/* --- RESPONSIVE (POUR ÉVITER LES COLLISIONS SUR MOBILE) --- */
-
-@media (max-width: 768px) {
-    .navbar {
-        flex-direction: column; /* Empile le logo et le menu verticalement sur petit écran */
-    }
-
-    .logo {
-        margin-bottom: 15px;
-    }
-
-    .nav-links {
-        width: 100%;
-        justify-content: center; /* Centre les liens sur mobile */
-        gap: 10px;
-    }
-
-    .nav-links li {
-        margin-left: 0;
-        margin-right: 10px;
-    }
-
-    .nav-links a {
-        font-size: 0.9rem; /* Réduit un peu la taille sur mobile */
-    }
-}
 
 .nav-links a:hover {
     color: var(--primary);
@@ -135,11 +109,6 @@ body {
     box-shadow: 0 4px 6px rgba(44, 62, 80, 0.2);
 }
 
-/* .btn-admin:hover {
-    background-color: #1a252f; 
-    transform: translateY(-2px); 
-    box-shadow: 0 6px 12px rgba(44, 62, 80, 0.3);
-} */
 
 /* Petit effet si l'admin est déjà sur une page de gestion */
 .btn-admin.active {
@@ -149,7 +118,7 @@ body {
 
 /* Container Principal */
 .container {
-    max-width: 1100px;
+    max-width: 1300px;
     padding: 20px;
     flex: 1;
 }
@@ -380,18 +349,6 @@ select {
     line-height: 1.4;
 }
 
-/* Mobile Responsive */
-@media (max-width: 600px) {
-    .animator-card {
-        flex-direction: column; /* Empile la photo et le texte sur petit écran */
-        text-align: center;
-    }
-    
-    .animator-photo {
-        margin-right: 0;
-        margin-bottom: 15px;
-    }
-}
 
 #plan{
     width: 90vw;
@@ -478,3 +435,133 @@ select {
         background: #ccc;
         border-radius: 10px;
     }
+
+    /* --- CONTENEUR PRINCIPAL (La liste des animateurs) --- */
+.animators-admin {
+    display: flex;           /* Aligne les animateurs en ligne */
+    flex-wrap: wrap;         /* Permet de passer à la ligne suivante s'il n'y a plus de place */
+    justify-content: center; /* Centre la liste sur la page */
+    gap: 40px;               /* Espace entre chaque animateur */
+    padding: 40px 20px;
+    width: 100%;
+}
+
+/* --- LA CARTE INDIVIDUELLE (Image + Bouton) --- */
+.animator-photo {
+    display: flex;
+    flex-direction: column;  /* Aligne l'image et le bouton verticalement */
+    align-items: center;     /* Centre l'image et le bouton horizontalement */
+    width: 160px;            /* Largeur fixe pour que tout soit aligné */
+    transition: transform 0.3s ease;
+}
+
+.animator-photo:hover {
+    transform: translateY(-5px); /* Petit effet de levée au survol */
+}
+
+/* --- L'IMAGE --- */
+.animator-photo img {
+    width: 130px;            /* Taille de la photo */
+    height: 130px;           /* Doit être identique à la largeur pour le cercle */
+    object-fit: cover;       /* Empêche l'image d'être déformée */
+    border-radius: 50%;      /* Rend l'image ronde */
+    border: 4px solid var(--primary); /* Petit contour pour le style */
+    margin-bottom: 15px;     /* Espace entre l'image et le bouton */
+    box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+}
+
+/* --- LE BOUTON --- */
+.animator-photo button {
+    width: 100%;             /* Le bouton prend toute la largeur de la carte */
+    padding: 8px 0;
+    background-color: var(--primary);
+    color: white;
+    border: none;
+    border-radius: 20px;     /* Bouton arrondi */
+    font-family: 'Poppins', sans-serif;
+    font-weight: 600;
+    font-size: 0.85rem;
+    cursor: pointer;
+    transition: background-color 0.3s ease, transform 0.2s ease;
+}
+
+.animator-photo button:hover {
+    background-color: #1e3d1a; /* Plus sombre au survol */
+    transform: scale(1.05);
+}
+
+.animator-photo button:active {
+    transform: scale(0.95);
+}
+
+/* --- LE PLAN (IMAGE DU HAUT) --- */
+#plan {
+    display: flex;
+    width: 100%;
+    height: 100%;
+    margin: 0 auto 30px auto; /* Centre le plan et l'espace du bas */
+    border-radius: 15px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+}
+
+/* --- LAYOUT CALENDRIER --- */
+.calendar-wrapper {
+    display: flex;
+    gap: 20px;
+    background: white;
+    padding: 20px;
+    border-radius: 15px;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+}
+
+.events-sidebar {
+    flex: 0 0 250px;
+    background: #f8f9fa;
+    padding: 15px;
+    border-radius: 10px;
+}
+
+#calendar {
+    flex: 1;
+}
+
+/* --- POPUPS --- */
+.popup {
+    position: fixed;
+    top: 0; left: 0; width: 100%; height: 100%;
+    background: rgba(0,0,0,0.5);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 2000;
+}
+
+.popup.hidden { display: none; }
+
+.popup-content {
+    background: white;
+    padding: 30px;
+    border-radius: 15px;
+    width: 400px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.popup-content input, .popup-content select {
+    padding: 10px;
+    border: 1px solid #ddd;
+    border-radius: 5px;
+}
+
+.bouttonsPopup {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 20px;
+}
+
+#ERROR{
+    background-color: red;
+    border-radius: 16px ;
+    
+}
