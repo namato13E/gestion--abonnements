@@ -14,7 +14,9 @@
         <nav class="navbar">
             <div class="logo"><a href="{{ url_for('index') }}"><span class="icon">🏕️</span> Camping des Couverts</a></div>
             <ul class="nav-links">
-                <li><a href="{{ url_for('admin') }}" class="btn-admin">Admin</a></li>
+                {% if user.admin %}
+                    <li><a href="{{ url_for('admin') }}" class="btn-admin" >Admin</a></li>
+                {% endif%}
                 <li><a href="{{ url_for('index') }}">Accueil</a></li>
                 <li><a href="{{ url_for('animateur') }}">Animateur</a></li>
                 {% if session.get('user') %}

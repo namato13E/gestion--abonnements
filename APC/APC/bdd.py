@@ -157,3 +157,147 @@ def delete_calendar_preset(title):
             {"title": title},
         )
     return result.rowcount > 0
+
+# ------------------------
+# Calendrier des activités 
+# ------------------------
+
+def get_activities_calendar(client_id=None):
+    with db.engine.connect() as conn:
+        rows = conn.execute(text("""
+            SELECT a.IdAnimation, a.NomAnim, a.Date, a.HeureDebutAnim,
+                   a.HeureFinAnim, ta.LibelleTypeAnim,
+                   GROUP_CONCAT(DISTINCT CONCAT(an.Prenom, ' ', an.Nom) SEPARATOR ', ') AS animateurs,
+                   COUNT(DISTINCT r.id_client) AS inscrits,
+                   MAX(CASE WHEN r.id_client = :client_id THEN 1 ELSE 0 END) AS is_registered
+            FROM Animation a
+            LEFT JOIN TypeAnimation ta ON ta.IdTypeAnim = a.IdTypeAnim
+            LEFT JOIN animer aa ON aa.IdAnimation = a.IdAnimation
+            LEFT JOIN animateur an ON an.IdAnim = aa.IdAnimateur
+            LEFT JOIN reserver r ON r.id_animation = a.IdAnimation
+            GROUP BY a.IdAnimation, a.NomAnim, a.Date, a.HeureDebutAnim,
+                     a.HeureFinAnim, ta.LibelleTypeAnim
+            ORDER BY a.Date, a.HeureDebutAnim
+        """), {"client_id": client_id if client_id is not None else -1}).mappings().all()
+    result=[]
+    for r in rows:
+        start=f"{r['Date'].isoformat()}T{r['HeureDebutAnim']}"
+        end=f"{r['Date'].isoformat()}T{r['HeureFinAnim']}"
+        result.append({"id":r['IdAnimation'], "title":r['NomAnim'], "start":start,
+                       "end":end, "extendedProps":{"type":r['LibelleTypeAnim'] or '',
+                       "animateur":r['animateurs'] or 'Non attribué',
+                       "registered_count":int(r['inscrits'] or 0),
+                       "is_registered":bool(r['is_registered'])}})
+    return result
+
+
+def register_for_activity(client_id, animation_id):
+    with db.engine.begin() as conn:
+        exists=conn.execute(text("SELECT IdAnimation FROM Animation WHERE IdAnimation=:id"),{"id":animation_id}).first()
+        if not exists: return False
+        conn.execute(text("INSERT IGNORE INTO reserver (id_client, id_animation) VALUES (:client, :animation)"),
+                     {"client":client_id,"animation":animation_id})
+    return True
+
+
+def unregister_from_activity(client_id, animation_id):
+    with db.engine.begin() as conn:
+        result=conn.execute(text("DELETE FROM reserver WHERE id_client=:client AND id_animation=:animation"),
+                            {"client":client_id,"animation":animation_id})
+    return result.rowcount > 0
+
+
+def get_activity_admin_details(animation_id):
+    with db.engine.connect() as conn:
+        activity=conn.execute(text("""
+            SELECT a.IdAnimation, a.NomAnim, a.Date, a.HeureDebutAnim, a.HeureFinAnim, a.IdTypeAnim,
+                   ta.LibelleTypeAnim
+            FROM Animation a LEFT JOIN TypeAnimation ta ON ta.IdTypeAnim=a.IdTypeAnim
+            WHERE a.IdAnimation=:id
+        """),{"id":animation_id}).mappings().first()
+        if not activity: return None
+        clients=conn.execute(text("""
+            SELECT c.id, c.nom, c.prenom, c.email FROM reserver r
+            JOIN Client c ON c.id=r.id_client WHERE r.id_animation=:id ORDER BY c.nom,c.prenom
+        """),{"id":animation_id}).mappings().all()
+        linked=conn.execute(text("SELECT IdAnimateur FROM animer WHERE IdAnimation=:id"),{"id":animation_id}).mappings().all()
+    return {"activity":{k:(v.isoformat() if hasattr(v,'isoformat') else str(v)) for k,v in activity.items()},
+            "clients":[dict(c) for c in clients], "animator_ids":[r['IdAnimateur'] for r in linked]}
+
+
+def get_all_animators():
+    with db.engine.connect() as conn:
+        rows=conn.execute(text("SELECT IdAnim, Nom, Prenom FROM animateur ORDER BY Nom, Prenom")).mappings().all()
+    return [dict(r) for r in rows]
+
+
+def assign_activity_animator(animation_id, animator_id):
+    with db.engine.begin() as conn:
+        if not conn.execute(text("SELECT IdAnimation FROM Animation WHERE IdAnimation=:id"),{"id":animation_id}).first():
+            return False
+        if not conn.execute(text("SELECT IdAnim FROM animateur WHERE IdAnim=:id"),{"id":animator_id}).first():
+            return None
+        conn.execute(text("DELETE FROM animer WHERE IdAnimation=:id"),{"id":animation_id})
+        conn.execute(text("INSERT INTO animer (IdAnimateur, IdAnimation) VALUES (:animator,:animation)"),
+                     {"animator":animator_id,"animation":animation_id})
+    return True
+
+
+def get_login_record(role, login):
+    with db.engine.connect() as conn:
+        if role == 'client':
+            row=conn.execute(text("SELECT id, nom, prenom, email AS login, mdpClient AS password_hash FROM Client WHERE email=:login LIMIT 1"),{"login":login}).mappings().first()
+        else:
+            row=conn.execute(text("SELECT IdAnim AS id, Nom AS nom, Prenom AS prenom, Identifiant AS login, Mdp AS password_hash, Admin AS is_admin FROM animateur WHERE Identifiant=:login OR Mail=:login LIMIT 1"),{"login":login}).mappings().first()
+    return dict(row) if row else None
+
+
+def create_client_account(nom, prenom, email, password_hash, birthdate, phone):
+    with db.engine.begin() as conn:
+        result=conn.execute(text("""
+            INSERT INTO Client (nom, prenom, email, mdpClient, age, telephoneClient)
+            VALUES (:nom,:prenom,:email,:password,:birthdate,:phone)
+        """),{"nom":nom,"prenom":prenom,"email":email,"password":password_hash,
+              "birthdate":birthdate or None,"phone":phone or None})
+    return result.lastrowid
+
+
+def client_email_exists(email):
+    with db.engine.connect() as conn:
+        return conn.execute(text("SELECT id FROM Client WHERE email=:email LIMIT 1"),{"email":email}).first() is not None
+
+
+# Gestion du calendrier partagé (table Animation)
+def get_activity_types():
+    with db.engine.connect() as conn:
+        rows = conn.execute(text("SELECT IdTypeAnim, LibelleTypeAnim FROM TypeAnimation ORDER BY LibelleTypeAnim")).mappings().all()
+    return [dict(r) for r in rows]
+
+def create_activity(title, date_value, start_time, end_time, type_id):
+    with db.engine.begin() as conn:
+        result = conn.execute(text("""INSERT INTO Animation (NomAnim, Date, HeureDebutAnim, HeureFinAnim, IdTypeAnim) VALUES (:title,:date_value,:start_time,:end_time,:type_id)"""), {"title":title,"date_value":date_value,"start_time":start_time,"end_time":end_time,"type_id":type_id})
+    return result.lastrowid
+
+def update_activity(animation_id, title, date_value, start_time, end_time, type_id):
+    with db.engine.begin() as conn:
+        result = conn.execute(text("""UPDATE Animation SET NomAnim=:title, Date=:date_value, HeureDebutAnim=:start_time, HeureFinAnim=:end_time, IdTypeAnim=:type_id WHERE IdAnimation=:id"""), {"title":title,"date_value":date_value,"start_time":start_time,"end_time":end_time,"type_id":type_id,"id":animation_id})
+    return result.rowcount > 0
+
+def delete_activity(animation_id):
+    with db.engine.begin() as conn:
+        exists=conn.execute(text("SELECT IdAnimation FROM Animation WHERE IdAnimation=:id"),{"id":animation_id}).first()
+        if not exists: return False
+        conn.execute(text("DELETE FROM reserver WHERE id_animation=:id"),{"id":animation_id})
+        conn.execute(text("DELETE FROM animer WHERE IdAnimation=:id"),{"id":animation_id})
+        conn.execute(text("DELETE FROM Animation WHERE IdAnimation=:id"),{"id":animation_id})
+    return True
+
+def set_activity_animators(animation_id, animator_ids):
+    with db.engine.begin() as conn:
+        if not conn.execute(text("SELECT IdAnimation FROM Animation WHERE IdAnimation=:id"),{"id":animation_id}).first(): return False
+        for aid in animator_ids:
+            if not conn.execute(text("SELECT IdAnim FROM animateur WHERE IdAnim=:aid"),{"aid":aid}).first(): raise ValueError("Animateur introuvable")
+        conn.execute(text("DELETE FROM animer WHERE IdAnimation=:id"),{"id":animation_id})
+        for aid in animator_ids:
+            conn.execute(text("INSERT INTO animer (IdAnimateur, IdAnimation) VALUES (:aid,:id)"),{"aid":aid,"id":animation_id})
+    return True

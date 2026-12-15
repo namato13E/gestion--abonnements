@@ -1,47 +1,25 @@
-{%extends "base.html"%}
+{% extends "base.html" %}
+{% block title %}Accueil - Camping des Couverts{% endblock %}
+{% block extra_css %}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.19/index.global.min.css">
+<style>
+.activities-section{margin:38px 0}.activities-section h2{margin-bottom:8px}.activities-help{color:#667085;margin-bottom:18px}#public-calendar{background:#fff;border-radius:14px;padding:18px;box-shadow:0 5px 22px #0000000d}.fc .fc-button-primary{background:#287b58;border-color:#287b58}.activity-registered{font-weight:600}
+</style>
+{% endblock %}
 {% block content %}
-    <img src="{{ url_for('static', filename='plan.png') }}" alt="image du plan du camping" id="plan">
-
-    <hr><br>
-    <h3>
-        Bienvenue 
-        {% if user %}{{ user.firstname | title }} {{ user.lastname | upper }}{% endif %} 
-        au Camping des Couverts !
-    </h3>
-    <br>
-    <p>
-        Le Camping des Couverts vous accueille dans un cadre verdoyant et convivial, 
-        idéal pour profiter de vacances simples et reposantes. 
-        Que vous soyez de passage pour une nuit ou pour un séjour plus long, 
-        nous vous proposons des emplacements pour installer votre tente, 
-        caravane ou camping-car, ainsi que des hébergements locatifs. 
-        Profitez d'un séjour au calme, en toute simplicité, 
-        et prenez le temps de vous ressourcer et de partager de bons moments en famille ou entre amis. 
-        Au Camping des Couverts, l'essentiel est de se sentir bien !
-    </p>
-    
-    <br><hr><br>
-    <div class="timetable-container">
-        {% for date, group in animation_bdd|groupby('Date') %}
-            <div class="day-column">
-                <div class="day-header">
-                    {{ date }}
-                </div>
-                
-                <div class="events-list">
-                    {% for animation in group %}
-                        <div class="event-card">
-                            <span class="event-name">{{ animation.NomAnim }}</span>
-                            <span class="event-time">
-                                <span class="h">{{ animation.HeureDebutAnim }} →</span> 
-                                
-                                <span class="h">{{ animation.HeureFinAnim }}</span>
-                            </span>
-                        </div>
-                    {% endfor %}
-                </div>
-            </div>
-        {% endfor %}
-    </div>
-    
+<img src="{{ url_for('static', filename='plan.png') }}" alt="Plan du camping" id="plan">
+<hr><br>
+<h3>Bienvenue {% if user %}{{ user.firstname | title }} {{ user.lastname | upper }}{% endif %} au Camping des Couverts !</h3>
+<br>
+<p>Le Camping des Couverts vous accueille dans un cadre verdoyant et convivial, idéal pour profiter de vacances simples et reposantes. Profitez de nos activités pour partager de bons moments en famille ou entre amis.</p>
+<section class="activities-section">
+  <h2>Calendrier des activités</h2>
+  <p class="activities-help">{% if user and user.role == 'client' %}Clique sur une activité pour t'inscrire ou te désinscrire.{% elif user %}Consulte le programme des activités.{% else %}Consulte le programme. Connecte-toi pour pouvoir t'inscrire aux activités.{% endif %}</p>
+  <div id="public-calendar" data-client="{{ 'true' if user and user.role == 'client' else 'false' }}"></div>
+</section>
+{% endblock %}
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.19/index.global.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@fullcalendar/core@6.1.8/locales/fr.global.min.js"></script>
+<script src="{{ url_for('static', filename='public_calendar.js') }}"></script>
 {% endblock %}
