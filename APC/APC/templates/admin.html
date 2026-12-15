@@ -1,10 +1,106 @@
-{%extends "base.html"%}
+{% extends "base.html" %}
+{% block title %}Administration - Camping des Couverts{% endblock %}
 
-
+{% block extra_css %}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.19/index.global.min.css">
+<link rel="stylesheet" href="{{ url_for('static', filename='admin_calendar.css') }}">
+{% endblock %}
 
 {% block content %}
-<label for="">Animateurs:</label>
-<div class="animateur">
-    
-</div>          
+<div class="container-admin">
+    <h1>Administration du camping</h1>
+    <img src="{{ url_for('static', filename='plan.png') }}" alt="Plan du camping" id="plan">
+
+    <section class="animators-admin-section">
+        <h2>Gestion des animateurs</h2>
+        <div class="animators-admin">
+            {% for a in anim %}
+            <div class="animator-photo">
+                <img src="{{ url_for('static', filename='img/' ~ a.Img) }}" alt="{{ a.Prenom }}">
+                <button type="button">Renvoyer</button>
+            </div>
+            {% endfor %}
+        </div>
+    </section>
+
+    <section class="admin-calendar-section">
+        <div class="admin-calendar-heading">
+            <div>
+                <h2>Gestion des réservations</h2>
+                <p>Ajoutez, modifiez, déplacez ou supprimez les rendez-vous du camping.</p>
+            </div>
+            <button type="button" class="calendar-primary-btn" id="add-event-btn">+ Ajouter un rendez-vous</button>
+        </div>
+
+        <div class="calendar-wrapper">
+            <aside class="events-sidebar">
+                <h3>Événements prédéfinis</h3>
+                <p class="sidebar-help">Cliquez sur un événement pour le préparer dans le calendrier.</p>
+                <div id="preset-list"><p>Chargement...</p></div>
+                <div class="preset-actions">
+                    <button type="button" id="add-preset-btn">Ajouter un preset</button>
+                    <button type="button" id="delete-preset-btn" class="secondary-btn">Supprimer un preset</button>
+                </div>
+            </aside>
+            <div id="calendar"></div>
+        </div>
+    </section>
+</div>
+
+<div class="calendar-modal" id="event-modal" aria-hidden="true">
+  <div class="calendar-modal-content">
+    <button class="modal-close" type="button" data-close="event-modal">&times;</button>
+    <h2 id="event-modal-title">Ajouter un rendez-vous</h2>
+    <form id="event-form">
+      <input type="hidden" id="event-id">
+      <label for="event-title">Nom du rendez-vous</label>
+      <input id="event-title" type="text" required maxlength="150">
+      <label for="event-start">Début</label>
+      <input id="event-start" type="datetime-local" required>
+      <label for="event-end">Fin</label>
+      <input id="event-end" type="datetime-local" required>
+      <label for="event-client">Client</label>
+      <select id="event-client" required><option value="">Chargement...</option></select>
+      <div class="modal-actions">
+        <button type="submit" class="calendar-primary-btn">Enregistrer</button>
+        <button type="button" id="delete-event-btn" class="danger-btn" hidden>Supprimer</button>
+        <button type="button" class="secondary-btn" data-close="event-modal">Annuler</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="calendar-modal" id="preset-modal" aria-hidden="true">
+  <div class="calendar-modal-content small-modal">
+    <button class="modal-close" type="button" data-close="preset-modal">&times;</button>
+    <h2>Ajouter un événement prédéfini</h2>
+    <form id="preset-form">
+      <label for="preset-title">Nom du preset</label>
+      <input id="preset-title" type="text" maxlength="150" required>
+      <div class="modal-actions">
+        <button type="submit" class="calendar-primary-btn">Ajouter</button>
+        <button type="button" class="secondary-btn" data-close="preset-modal">Annuler</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="calendar-modal" id="delete-preset-modal" aria-hidden="true">
+  <div class="calendar-modal-content small-modal">
+    <button class="modal-close" type="button" data-close="delete-preset-modal">&times;</button>
+    <h2>Supprimer un preset</h2>
+    <label for="preset-to-delete">Événement prédéfini</label>
+    <select id="preset-to-delete"></select>
+    <div class="modal-actions">
+      <button type="button" id="confirm-delete-preset" class="danger-btn">Supprimer</button>
+      <button type="button" class="secondary-btn" data-close="delete-preset-modal">Annuler</button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.19/index.global.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@fullcalendar/core@6.1.8/locales/fr.global.min.js"></script>
+<script src="{{ url_for('static', filename='admin_calendar.js') }}"></script>
 {% endblock %}
