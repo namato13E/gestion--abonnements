@@ -118,9 +118,11 @@ body {
 
 /* Container Principal */
 .container {
-    max-width: 1300px;
+    max-width: 1100px;
+    width: 100%;
     padding: 20px;
     flex: 1;
+    margin: 0 auto; /* Centrage horizontal */
 }
 
 /* Alertes Flask */
@@ -173,8 +175,7 @@ h1, h2 {
     display: flex;
     justify-content: center;
     align-items: center;
-    min-height: 70vh;
-    width: 100vw;
+    min-height: 70vh; /* Centre la carte dans la zone de contenu */
 }
 
 .form-card {
@@ -441,7 +442,7 @@ select {
     display: flex;           /* Aligne les animateurs en ligne */
     flex-wrap: wrap;         /* Permet de passer à la ligne suivante s'il n'y a plus de place */
     justify-content: center; /* Centre la liste sur la page */
-    gap: 40px;               /* Espace entre chaque animateur */
+    gap: 80px 120px;            /* Espace entre chaque animateur */
     padding: 40px 20px;
     width: 100%;
 }
