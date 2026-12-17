@@ -23,6 +23,13 @@ def get_animateur():
         for a in all_anim:
             res.append(a)
         return res
+def get_client():
+    if APC.session and APC.Client:
+        all_c = APC.session.query(APC.Client).all()
+        res=[]
+        for c in all_c:
+            res.append(c)
+        return res
     
 def get_animation():
     if APC.session and APC.Animation:
@@ -40,7 +47,7 @@ def connect(login,mdp,role):
         if role == "Client":
             exist=APC.session.query(APC.Client).filter_by(email=login).first()
             if exist:
-                return bcrypt.checkpw(bytes(mdp,'utf-8'),bytes(exist.mdpClient,'utf-8'))
+                return bcrypt.checkpw(bytes(mdp,'utf-8'),bytes(exist.Mdp,'utf-8'))
         elif role == "animateur":
             exist=APC.session.query(APC.animateur).filter_by(Mail=login).first()
             if exist:
@@ -61,118 +68,77 @@ def inscript(nom,prenom,mail,motdepasse,age,tel):
         APC.session.rollback()
         return False
 
-# ---------------------------------------------------------------------------
-# Calendrier d'administration : toutes les requêtes SQL restent dans ce fichier
-# ---------------------------------------------------------------------------
+# ------------------------
+# Calendrier des activités 
+# ------------------------
 
-def get_calendar_clients():
-    """Retourne les clients sans jamais exposer leur mot de passe."""
+def get_activities_calendar(client_id=None):
+
     with db.engine.connect() as conn:
+
         rows = conn.execute(text("""
-            SELECT id, nom, prenom
-            FROM Client
-            ORDER BY nom, prenom
-        """)).mappings().all()
-    return [
-        {"id": row["id"], "name": f"{row['prenom']} {row['nom']}".strip()}
-        for row in rows
-    ]
+            SELECT a.IdAnimation, a.NomAnim, a.Date, a.HeureDebutAnim, a.HeureFinAnim, ta.LibelleTypeAnim,
+                GROUP_CONCAT( DISTINCT CONCAT(an.Prenom, ' ', an.Nom) SEPARATOR ', ' ) AS animateurs,
+                COUNT(DISTINCT r.id_client) AS inscrits,
+                MAX( CASE WHEN r.id_client = :client_id THEN 1 ELSE 0 END ) AS is_registered
+                
+            FROM Animation a
 
+            LEFT JOIN TypeAnimation ta ON ta.IdTypeAnim = a.IdTypeAnim
+            LEFT JOIN animer aa ON aa.IdAnimation = a.IdAnimation
+            LEFT JOIN animateur an ON an.IdAnim = aa.IdAnimateur
+            LEFT JOIN reserver r ON r.id_animation = a.IdAnimation
 
-def get_calendar_events():
-    with db.engine.connect() as conn:
-        rows = conn.execute(text("""
-            SELECT id, title, `start` AS start_date, `end` AS end_date, id_client
-            FROM rdv_calendar
-            ORDER BY `start`
-        """)).mappings().all()
-    return [
-        {
-            "id": row["id"],
-            "title": row["title"],
-            "start": row["start_date"].isoformat(),
-            "end": row["end_date"].isoformat(),
-            "extendedProps": {"client_id": row["id_client"]},
-        }
-        for row in rows
-    ]
+            GROUP BY a.IdAnimation, a.NomAnim, a.Date, a.HeureDebutAnim, a.HeureFinAnim, ta.LibelleTypeAnim
 
+            ORDER BY a.Date, a.HeureDebutAnim """), {"client_id": client_id}).mappings().all()
 
-def calendar_client_exists(client_id):
-    with db.engine.connect() as conn:
-        row = conn.execute(
-            text("SELECT id FROM Client WHERE id = :client_id"),
-            {"client_id": client_id},
-        ).first()
-    return row is not None
+    events = []
+    for r in rows:
+        date = r["Date"]
+        heure_debut = r["HeureDebutAnim"]
+        heure_fin = r["HeureFinAnim"]
+        date_str = date.isoformat() if hasattr(date, "isoformat") else str(date)
+        debut_str = heure_debut.strftime("%H:%M:%S") if hasattr(heure_debut, "strftime") else str(heure_debut)
+        fin_str = heure_fin.strftime("%H:%M:%S") if hasattr(heure_fin, "strftime") else str(heure_fin)
 
+        events.append({
+            "id": r["IdAnimation"],
+            "title": r["NomAnim"],
+            "start": f"{date_str}T{debut_str}",
+            "end": f"{date_str}T{fin_str}",
+            "extendedProps": {
+                "type": r["LibelleTypeAnim"] or "Activité",
+                "animateur": r["animateurs"] or "Non attribué",
+                "registered_count": int(r["inscrits"] or 0),
+                "is_registered": bool(r["is_registered"])
+            }
+        })
 
-def calendar_slot_conflicts(start, end, exclude_id=None):
-    sql = "SELECT id FROM rdv_calendar WHERE `start` < :end AND `end` > :start"
-    params = {"start": start, "end": end}
-    if exclude_id is not None:
-        sql += " AND id != :exclude_id"
-        params["exclude_id"] = exclude_id
-    with db.engine.connect() as conn:
-        return conn.execute(text(sql), params).first() is not None
+    return events
 
-
-def create_calendar_event(title, start, end, client_id):
+def get_reserve(client_id):
     with db.engine.begin() as conn:
-        result = conn.execute(text("""
-            INSERT INTO rdv_calendar (title, `start`, `end`, id_client)
-            VALUES (:title, :start, :end, :client_id)
-        """), {"title": title, "start": start, "end": end, "client_id": client_id})
-    return result.lastrowid
+        rows = conn.execute(text("SELECT NomAnim, a.IdAnimation FROM Animation as a INNER JOIN reserver as r ON r.id_animation = a.IdAnimation WHERE r.id_client=:id ORDER BY NomAnim"),{"id":client_id}).mappings().all()
+        return [dict(r) for r in rows]
 
-
-def get_calendar_event(event_id):
-    with db.engine.connect() as conn:
-        return conn.execute(text("""
-            SELECT id, title, `start` AS start_date, `end` AS end_date, id_client
-            FROM rdv_calendar WHERE id = :id
-        """), {"id": event_id}).mappings().first()
-
-
-def update_calendar_event(event_id, title, start, end, client_id):
+def is_reserved(client_id, animation_id):
     with db.engine.begin() as conn:
-        result = conn.execute(text("""
-            UPDATE rdv_calendar
-            SET title = :title, `start` = :start, `end` = :end, id_client = :client_id
-            WHERE id = :id
-        """), {"title": title, "start": start, "end": end,
-               "client_id": client_id, "id": event_id})
-    return result.rowcount > 0
+        exists=APC.session.query(APC.Animation).where(APC.Animation.IdAnimation == animation_id).first()
+        if not exists:return False
 
+        exists = conn.execute(text(""" SELECT 1 FROM reserver WHERE id_client = :client AND id_animation = :animation """), { "client": client_id, "animation": animation_id }).first()
+        if exists:return None
+    return True
 
-def delete_calendar_event(event_id):
+def reserve_activity(client_id, animation_id):
     with db.engine.begin() as conn:
-        result = conn.execute(
-            text("DELETE FROM rdv_calendar WHERE id = :id"), {"id": event_id}
-        )
-    return result.rowcount > 0
+        is_reserved(client_id,animation_id)
+        result = conn.execute(text("INSERT IGNORE INTO reserver (id_client, id_animation) VALUES (:client, :animation)"), {"client":client_id,"animation":animation_id})
+    return True
 
-
-def get_calendar_presets():
-    with db.engine.connect() as conn:
-        rows = conn.execute(
-            text("SELECT title FROM event_preset ORDER BY title")
-        ).mappings().all()
-    return [dict(row) for row in rows]
-
-
-def create_calendar_preset(title):
+def unregister_from_activity(client_id, animation_id):
     with db.engine.begin() as conn:
-        conn.execute(
-            text("INSERT INTO event_preset (title) VALUES (:title)"),
-            {"title": title},
-        )
-
-
-def delete_calendar_preset(title):
-    with db.engine.begin() as conn:
-        result = conn.execute(
-            text("DELETE FROM event_preset WHERE title = :title"),
-            {"title": title},
-        )
+        result=conn.execute(text("DELETE FROM reserver WHERE id_client=:client AND id_animation=:animation"),
+                            {"client":client_id,"animation":animation_id})
     return result.rowcount > 0

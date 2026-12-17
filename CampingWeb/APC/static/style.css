@@ -379,7 +379,6 @@ select {
     /* L'en-tête du jour (La Date) */
     .day-header {
         background-color: var(--primary-color);
-        color: white;
         padding: 15px;
         text-align: center;
         font-weight: bold;
